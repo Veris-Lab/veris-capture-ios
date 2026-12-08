@@ -87,7 +87,7 @@ import UIKit
         }
 
         if case .expired = subscriptionState {
-            completion(.subscriptionInactive("Your Veris subscription has expired. Please renew to continue."))
+            completion(.subscriptionInactive("Verification is unavailable right now. Please try again later."))
             return
         }
 
@@ -124,7 +124,42 @@ import UIKit
         )
         let nav = UINavigationController(rootViewController: vc)
         nav.modalPresentationStyle = .fullScreen
-        presentingViewController.present(nav, animated: true)
+        // Present from the top-most presented controller. UIKit silently ignores a present()
+        // from a controller that is already presenting (a sheet, an alert, a Flutter route
+        // shown modally), which left the completion — and a bridge's Future/Promise — hanging.
+        present(nav, from: presentingViewController, attemptsLeft: 3, completion: completion)
+    }
+
+    /// UIKit also refuses a present() while a dismissal is still animating, and reports
+    /// nothing. Check shortly after each attempt; retry from the then top-most controller,
+    /// and if the screen never appears, return an error instead of leaving the host waiting.
+    private func present(
+        _ nav: UINavigationController,
+        from base: UIViewController,
+        attemptsLeft: Int,
+        completion: @escaping (VerisResult) -> Void
+    ) {
+        var presenter = base
+        while let presented = presenter.presentedViewController, presented !== nav, !presented.isBeingDismissed {
+            presenter = presented
+        }
+        if presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil {
+            presenter.present(nav, animated: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            let screen = nav.viewControllers.first as? FaceCaptureViewController
+            // Shown, closed by the user, or already finished (e.g. camera permission denied
+            // before the opening animation ended): the screen owns the result — never re-present.
+            guard nav.presentingViewController == nil,
+                  screen?.hasAppeared != true,
+                  screen?.isFinished != true else { return }
+            if attemptsLeft > 1 {
+                self?.present(nav, from: base, attemptsLeft: attemptsLeft - 1, completion: completion)
+            } else {
+                screen?.abandon()   // never shown: release anything it started, never call back
+                completion(.error(.cameraNotAvailable, "The verification screen could not be shown. Please try again."))
+            }
+        }
     }
 
     // MARK: - Lifecycle

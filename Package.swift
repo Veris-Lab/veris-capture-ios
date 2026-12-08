@@ -16,7 +16,8 @@ let package = Package(
         .target(
             name: "VerisCaptureSDK",
             path: "Sources/VerisSDK",
-            resources: []
+            // Capture-screen fonts (Veris wordmark), as 1.4.
+            resources: [.process("Resources")]
         ),
     ],
     swiftLanguageVersions: [.v5]

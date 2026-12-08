@@ -44,6 +44,14 @@ internal final class VoiceGuide: NSObject {
         lastSpokenAt = now
     }
 
+    /// Mute toggle on the capture screen (Android mute chip). Unmuting a guide that started
+    /// muted sets up the audio session first.
+    func setEnabled(_ on: Bool) {
+        guard on != enabled else { return }
+        enabled = on
+        if on { configureAudioSession() } else { stop() }
+    }
+
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         lastSpoken = ""

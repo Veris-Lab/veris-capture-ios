@@ -20,6 +20,8 @@ final class QualityChecker {
         let frameGray64: [UInt8]?    // 64×64 full frame — sharpness
         let frameGray32: [UInt8]?    // 32×32 full frame — brightness
         let faceGray16: [UInt8]?     // 16×16 face crop — static-image variance
+        var frameWidth: CGFloat = 720    // analysed frame size in pixels (box jitter is
+        var frameHeight: CGFloat = 1280  // measured in pixels, as on Android)
     }
 
     struct Result {
@@ -40,8 +42,11 @@ final class QualityChecker {
     private let maxBrightness:   Float  = 225
     private let minBlurVariance: Double = 55
     private let centreTol:       Float  = 0.42
-    // 1px on a ~720px frame, expressed in normalised units.
-    private let jitterThreshold: CGFloat = 0.0015
+    // Static-image thresholds mirror Android (QualityChecker.kt). The 1.3.0 values
+    // (variance < 0.05, jitter < ~1px) flagged real, steady faces as a photo within
+    // ~1.5 s and ended the session; Android retired both after the same false fires.
+    private let staticFlatThreshold: Float = 0.012   // Android DEFAULT_STATIC_FLAT_THRESHOLD
+    private let jitterThresholdPx: CGFloat = 0.6     // Android check #12, |dLeft|+|dTop| in px
 
     // Rolling state
     private var brightnessHistory: [Float] = []
@@ -147,7 +152,7 @@ final class QualityChecker {
             let bVar = Self.normalisedVariance(f16)
             brightnessHistory.append(bVar)
             if brightnessHistory.count > 15 { brightnessHistory.removeFirst() }
-            if brightnessHistory.count == 15 && brightnessHistory.filter({ $0 < 0.05 }).count >= 14 {
+            if brightnessHistory.count == 15 && brightnessHistory.filter({ $0 < staticFlatThreshold }).count >= 14 {
                 brightnessHistory.removeAll()
                 return Result(passed: false, score: 0, instruction: "Use your live camera", isStaticImage: true)
             }
@@ -157,10 +162,10 @@ final class QualityChecker {
         // tremor and breathing; 10/10 perfectly still frames fails.
         let origin = input.faceBox.origin
         if let prev = lastBoxOrigin {
-            let jitter = abs(origin.x - prev.x) + abs(origin.y - prev.y)
+            let jitter = abs(origin.x - prev.x) * input.frameWidth + abs(origin.y - prev.y) * input.frameHeight
             boxJitterHistory.append(jitter)
             if boxJitterHistory.count > 10 { boxJitterHistory.removeFirst() }
-            if boxJitterHistory.count == 10 && boxJitterHistory.allSatisfy({ $0 < jitterThreshold }) {
+            if boxJitterHistory.count == 10 && boxJitterHistory.allSatisfy({ $0 < jitterThresholdPx }) {
                 boxJitterHistory.removeAll()
                 return Result(passed: false, score: 0, instruction: "Use your live camera", isStaticImage: true)
             }

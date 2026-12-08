@@ -189,12 +189,14 @@ enum LicenseValidator {
 
         // `capture_branding` arrives as a string: "required" | "cobrand" | "removed".
         // captureBranding == true means Veris-only branding is enforced.
-        let captureBranding = (features["capture_branding"] as? String ?? "required") == "required"
+        let brandingTier = BrandingTier.fromCaptureBranding(features["capture_branding"] as? String)
+        let captureBranding = brandingTier == .verisOnly
 
         var info = VerisLicenseInfo(
             clientId: json["client_id"] as? String ?? "",
             plan: plan,
-            features: VerisFeatureFlags(
+            features: {
+              var flags = VerisFeatureFlags(
                 faceCapture: true,
                 qualityChecks: true,
                 voiceInstructions: features["voice_instructions"] as? Bool ?? true,
@@ -213,7 +215,10 @@ enum LicenseValidator {
                 compare:           features["compare"] as? Bool ?? false,
                 compareQuotaRemaining: features["compare_quota_remaining"] as? Int ?? 0,
                 compareQuotaMonthly:   features["compare_quota_monthly"] as? Int ?? 0
-            ),
+              )
+              flags.brandingTier = brandingTier
+              return flags
+            }(),
             expiresAt: expiresAt,
             graceExpiresAt: graceExpiresAt,
             inGracePeriod: inGracePeriod,
@@ -287,7 +292,7 @@ enum LicenseValidator {
             "active_liveness_configurable": f.activeLivenessConfigurable,
             "video_capture": f.videoCapture,
             "advanced_config": f.advancedConfig,
-            "capture_branding": f.captureBranding ? "required" : "removed",
+            "capture_branding": f.brandingTier.captureBrandingWire,
             "scan_enabled": f.scanEnabled,
             "compare": f.compare,
             "compare_quota_remaining": f.compareQuotaRemaining,

@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = "VerisCapture"
-  s.version          = "1.3.0"
+  s.version          = "1.3.1"
   s.summary          = "On-device face capture with liveness detection for iOS."
   s.description      = <<-DESC
 Native iOS SDK for Veris on-device face capture with quality gate and liveness detection.
@@ -17,6 +17,7 @@ No face image ever leaves the device. Requires a valid Veris subscription.
     :tag => s.version.to_s
   }
 
+  s.resource_bundles = { "VerisCaptureResources" => ["Sources/VerisSDK/Resources/*"] }
   s.source_files     = "Sources/VerisSDK/**/*.{swift}"
   s.platform         = :ios, "15.0"
   s.swift_version    = "5.9"

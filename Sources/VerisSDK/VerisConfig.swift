@@ -111,6 +111,8 @@ public struct VerisFeatureFlags {
     public var advancedConfig: Bool
     /// True when Veris-only branding is enforced on the capture UI (server `capture_branding == "required"`).
     public var captureBranding: Bool
+    /// Capture-screen branding tier from the server's `capture_branding` (internal in 1.3.x).
+    var brandingTier: BrandingTier = .verisOnly
     /// nil = unlimited.
     public var captureMonthlyLimit: Int?
     // ── Scan ─────────────────────────────────────────────────────────────────
@@ -288,12 +290,12 @@ public enum VerisErrorMessages {
         case .staticFrameDetected:     return "The image didn't change. Ensure you're using a live camera."
         case .maxRetriesExceeded:      return "Too many attempts. Please try again later."
         case .sessionTimeout:          return "The session timed out. Please start again."
-        case .nonceInvalid:            return "Session token is invalid. Please start a new verification."
+        case .nonceInvalid:            return "This verification session has expired. Please start again."
         case .cameraPermissionDenied:  return "Camera access is required. Please grant permission in Settings."
-        case .cameraNotAvailable:      return "The camera is not available right now."
-        case .sdkNotInitialised:       return "SDK has not been initialised. Call VerisCapture.shared.initialise() first."
+        case .cameraNotAvailable:      return "The camera is not available right now. Please try again."
+        case .sdkNotInitialised:       return "Verification isn't ready yet. Please try again in a moment."
         case .networkError:            return "A network error occurred. Please check your connection."
-        case .subscriptionExpired:     return "Your Veris subscription has expired."
+        case .subscriptionExpired:     return "Verification is unavailable right now. Please try again later."
         }
     }
 }

@@ -5,9 +5,9 @@ import CoreVideo
 /// FrameSampler — renders a crop of a camera frame into a small grayscale byte array.
 ///
 /// All pixel-level analysis (quality gate, LBP liveness) runs on tiny downscales
-/// (16–64px), so a CIContext render per analysed frame is cheap. The frame is
-/// oriented `.leftMirrored` to match the orientation handed to Vision, so Vision's
-/// normalised rects (y-up, origin bottom-left) map directly onto the CIImage extent.
+/// (16–64px), so a CIContext render per analysed frame is cheap. Frames arrive
+/// upright and are handed to Vision as `.up`, so Vision's normalised rects (y-up,
+/// origin bottom-left) map directly onto the CIImage extent.
 final class FrameSampler {
 
     private let context = CIContext(options: [.workingColorSpace: NSNull()])
@@ -18,7 +18,7 @@ final class FrameSampler {
     ///     for the full frame.
     /// - Returns: `width*height` grayscale bytes, or nil when the crop is degenerate.
     func gray(from pixelBuffer: CVPixelBuffer, normRect: CGRect, width: Int, height: Int) -> [UInt8]? {
-        var image = CIImage(cvPixelBuffer: pixelBuffer).oriented(.leftMirrored)
+        var image = CIImage(cvPixelBuffer: pixelBuffer)
         let extent = image.extent
         let crop = CGRect(
             x: extent.minX + normRect.minX * extent.width,
